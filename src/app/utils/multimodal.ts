@@ -12,6 +12,19 @@ import { ContentBlock } from "@langchain/core/messages";
 import { toast } from "sonner";
 // FIXME  MS80OmFIVnBZMlhwdTRUbGphRG1zWjg2UkdKRE13PT06MjVhZGY5NjY=
 
+// Helper to get robust MIME type
+export function getMimeType(file: File): string {
+  if (file.type && file.type !== "application/octet-stream") return file.type;
+  if (/\.pdf$/i.test(file.name)) return "application/pdf";
+  if (/\.doc$/i.test(file.name)) return "application/msword";
+  if (/\.docx$/i.test(file.name)) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (/\.png$/i.test(file.name)) return "image/png";
+  if (/\.jpe?g$/i.test(file.name)) return "image/jpeg";
+  if (/\.gif$/i.test(file.name)) return "image/gif";
+  if (/\.webp$/i.test(file.name)) return "image/webp";
+  return file.type;
+}
+
 // Returns a Promise of a typed multimodal block for images or PDFs
 export async function fileToContentBlock(
   file: File,
@@ -29,19 +42,22 @@ export async function fileToContentBlock(
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
   ];
 
-  if (!supportedFileTypes.includes(file.type)) {
+  const fileType = getMimeType(file);
+  const isDoc = /\.docx?$/i.test(file.name);
+
+  if (!supportedFileTypes.includes(fileType) && !isDoc) {
     toast.error(
-      `Unsupported file type: ${file.type}. Supported types are: ${supportedFileTypes.join(", ")}`,
+      `Unsupported file type: ${fileType}. Supported types are: ${supportedFileTypes.join(", ")}`,
     );
-    return Promise.reject(new Error(`Unsupported file type: ${file.type}`));
+    return Promise.reject(new Error(`Unsupported file type: ${fileType}`));
   }
 
   const data = await fileToBase64(file);
 
-  if (supportedImageTypes.includes(file.type)) {
+  if (supportedImageTypes.includes(fileType) || /\.(png|jpe?g|gif|webp)$/i.test(file.name)) {
     return {
       type: "image",
-      mimeType: file.type,
+      mimeType: fileType || "image/jpeg",
       data,
       metadata: { name: file.name },
     };
@@ -50,7 +66,7 @@ export async function fileToContentBlock(
   // PDF or Document
   return {
     type: "file",
-    mimeType: file.type,
+    mimeType: fileType || "application/pdf",
     data,
     metadata: { filename: file.name },
   };

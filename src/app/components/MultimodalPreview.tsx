@@ -64,10 +64,20 @@ export const MultimodalPreview: React.FC<MultimodalPreviewProps> = ({
     );
   }
 
-  // PDF block
-  if (block.type === "file" && block.mimeType === "application/pdf") {
+  // PDF or Word document block
+  const isDocFile =
+    block.type === "file" &&
+    (block.mimeType === "application/pdf" ||
+      block.mimeType === "application/msword" ||
+      block.mimeType ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      /\.(pdf|docx?|doc)$/i.test(
+        String(block.metadata?.filename || block.metadata?.name || ""),
+      ));
+
+  if (isDocFile) {
     const filename =
-      block.metadata?.filename || block.metadata?.name || "PDF file";
+      block.metadata?.filename || block.metadata?.name || "Document";
     return (
       <div
         className={cn(
@@ -94,7 +104,7 @@ export const MultimodalPreview: React.FC<MultimodalPreviewProps> = ({
             type="button"
             className="ml-2 self-start rounded-full bg-gray-200 p-1 text-teal-700 hover:bg-gray-300"
             onClick={onRemove}
-            aria-label="Remove PDF"
+            aria-label="Remove document"
           >
             <XIcon className="h-4 w-4" />
           </button>

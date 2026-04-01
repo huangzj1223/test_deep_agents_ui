@@ -583,7 +583,7 @@ export const ChatInterface = React.memo<ChatInterfaceProps>(({ assistant }) => {
                   type="file"
                   onChange={handleFileUpload}
                   multiple
-                  accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                  accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="hidden"
                 />
                 <div className="flex items-center gap-1.5 border-l border-border pl-3">

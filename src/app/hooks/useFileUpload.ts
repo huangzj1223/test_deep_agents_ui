@@ -39,21 +39,39 @@ export function useFileUpload({
   const [dragOver, setDragOver] = useState(false);
   const dragCounter = useRef(0);
 
+  const isSupportedImage = (file: File) => {
+    return SUPPORTED_FILE_TYPES.slice(0, 4).includes(file.type) || /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name);
+  };
+
+  const isSupportedPdf = (file: File) => {
+    return file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  };
+
+  const isSupportedWord = (file: File) => {
+    return (
+      file.type === "application/msword" ||
+      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      /\.(doc|docx)$/i.test(file.name)
+    );
+  };
+
+  const isSupportedFile = (file: File) => {
+    return isSupportedImage(file) || isSupportedPdf(file) || isSupportedWord(file);
+  };
+
   const isDuplicate = (file: File, blocks: ContentBlock.Multimodal.Data[]) => {
-    if (file.type === "application/pdf" || file.type === "application/msword" || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    if (isSupportedPdf(file) || isSupportedWord(file)) {
       return blocks.some(
         (b) =>
           b.type === "file" &&
-          b.mimeType === file.type &&
           b.metadata?.filename === file.name,
       );
     }
-    if (SUPPORTED_FILE_TYPES.includes(file.type)) {
+    if (isSupportedImage(file)) {
       return blocks.some(
         (b) =>
           b.type === "image" &&
-          b.metadata?.name === file.name &&
-          b.mimeType === file.type,
+          b.metadata?.name === file.name,
       );
     }
     return false;
@@ -63,12 +81,8 @@ export function useFileUpload({
     const files = e.target.files;
     if (!files) return;
     const fileArray = Array.from(files);
-    const validFiles = fileArray.filter((file) =>
-      SUPPORTED_FILE_TYPES.includes(file.type),
-    );
-    const invalidFiles = fileArray.filter(
-      (file) => !SUPPORTED_FILE_TYPES.includes(file.type),
-    );
+    const validFiles = fileArray.filter(isSupportedFile);
+    const invalidFiles = fileArray.filter((file) => !isSupportedFile(file));
     const duplicateFiles = validFiles.filter((file) =>
       isDuplicate(file, contentBlocks),
     );
@@ -123,12 +137,8 @@ export function useFileUpload({
       if (!e.dataTransfer) return;
 
       const files = Array.from(e.dataTransfer.files);
-      const validFiles = files.filter((file) =>
-        SUPPORTED_FILE_TYPES.includes(file.type),
-      );
-      const invalidFiles = files.filter(
-        (file) => !SUPPORTED_FILE_TYPES.includes(file.type),
-      );
+      const validFiles = files.filter(isSupportedFile);
+      const invalidFiles = files.filter((file) => !isSupportedFile(file));
       const duplicateFiles = validFiles.filter((file) =>
         isDuplicate(file, contentBlocks),
       );
@@ -229,33 +239,27 @@ export function useFileUpload({
       return;
     }
     e.preventDefault();
-    const validFiles = files.filter((file) =>
-      SUPPORTED_FILE_TYPES.includes(file.type),
-    );
-    const invalidFiles = files.filter(
-      (file) => !SUPPORTED_FILE_TYPES.includes(file.type),
-    );
-    const isDuplicate = (file: File) => {
-      if (file.type === "application/pdf" || file.type === "application/msword" || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    const validFiles = files.filter(isSupportedFile);
+    const invalidFiles = files.filter((file) => !isSupportedFile(file));
+    const isDuplicateFile = (file: File) => {
+      if (isSupportedPdf(file) || isSupportedWord(file)) {
         return contentBlocks.some(
           (b) =>
             b.type === "file" &&
-            b.mimeType === file.type &&
             b.metadata?.filename === file.name,
         );
       }
-      if (SUPPORTED_FILE_TYPES.includes(file.type)) {
+      if (isSupportedImage(file)) {
         return contentBlocks.some(
           (b) =>
             b.type === "image" &&
-            b.metadata?.name === file.name &&
-            b.mimeType === file.type,
+            b.metadata?.name === file.name,
         );
       }
       return false;
     };
-    const duplicateFiles = validFiles.filter(isDuplicate);
-    const uniqueFiles = validFiles.filter((file) => !isDuplicate(file));
+    const duplicateFiles = validFiles.filter(isDuplicateFile);
+    const uniqueFiles = validFiles.filter((file) => !isDuplicateFile(file));
     if (invalidFiles.length > 0) {
       toast.error(
         "You have pasted an invalid file type. Please paste a JPEG, PNG, GIF, WEBP image, PDF, or Word document.",
