@@ -28,6 +28,7 @@ import {
   Circle,
   FileIcon,
   Plus,
+  Download,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { ChatMessage } from "@/app/components/ChatMessage";
@@ -39,6 +40,7 @@ import type {
 } from "@/app/types/types";
 import { Assistant, Message } from "@langchain/langgraph-sdk";
 import { extractStringFromMessageContent } from "@/app/utils/utils";
+import { parseTestCasesFromMarkdown, exportTestCasesToExcel } from "@/app/utils/exportTestCases";
 import { useChatContext } from "@/providers/ChatProvider";
 import { cn } from "@/lib/utils";
 import { useStickToBottom } from "use-stick-to-bottom";
@@ -272,6 +274,26 @@ export const ChatInterface = React.memo<ChatInterfaceProps>(({ assistant }) => {
 
   const hasTasks = todos.length > 0;
   const hasFiles = Object.keys(files).length > 0;
+
+  // Find the last AI message text and check if it contains test cases
+  const lastAiText = useMemo(() => {
+    const aiMessages = messages.filter((m: Message) => m.type === "ai");
+    if (aiMessages.length === 0) return "";
+    return extractStringFromMessageContent(aiMessages[aiMessages.length - 1]) ?? "";
+  }, [messages]);
+
+  const exportableCases = useMemo(
+    () => parseTestCasesFromMarkdown(lastAiText),
+    [lastAiText]
+  );
+
+  const handleExport = useCallback(async () => {
+    console.log("Export button clicked");
+    console.log("Exportable cases:", exportableCases);
+    console.log("Last AI Text:", lastAiText);
+    if (exportableCases.length === 0) return;
+    await exportTestCasesToExcel(exportableCases);
+  }, [exportableCases, lastAiText]);
 
   // Parse out any action requests or review configs from the interrupt
   const actionRequestsMap: Map<string, ActionRequest> | null = useMemo(() => {
@@ -576,7 +598,7 @@ export const ChatInterface = React.memo<ChatInterfaceProps>(({ assistant }) => {
                   className="flex cursor-pointer items-center gap-2 text-muted-foreground hover:text-primary"
                 >
                   <Plus className="size-5" />
-                  <span className="text-sm">上传 PDF 或图片</span>
+                  <span className="text-sm">上传文件</span>
                 </Label>
                 <input
                   id="file-input"
@@ -601,6 +623,17 @@ export const ChatInterface = React.memo<ChatInterfaceProps>(({ assistant }) => {
                 </div>
               </div>
               <div className="flex justify-end gap-2">
+                {exportableCases.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleExport}
+                    title={`导出 ${exportableCases.length} 条测试用例`}
+                  >
+                    <Download size={16} />
+                    <span>导出Excel</span>
+                  </Button>
+                )}
                 <Button
                   type={isLoading ? "button" : "submit"}
                   variant={isLoading ? "destructive" : "default"}

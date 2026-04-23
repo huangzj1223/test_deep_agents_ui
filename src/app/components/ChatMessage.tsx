@@ -50,18 +50,23 @@ function isImageUrlBlock(block: unknown): block is ImageUrlBlock {
   );
 }
 
-/** Returns true for PDF blocks in additional_kwargs.attachments */
+/** Returns true for PDF/Word blocks in additional_kwargs.attachments */
 function isMultimodalBlock(
   block: unknown
 ): block is ContentBlock.Multimodal.Data {
   if (typeof block !== "object" || block === null || !("type" in block))
     return false;
-  const b = block as { type: unknown; mimeType?: unknown };
-  return (
-    b.type === "file" &&
-    typeof b.mimeType === "string" &&
-    b.mimeType === "application/pdf"
-  );
+  const b = block as { type: unknown; mimeType?: unknown; metadata?: unknown };
+  if (b.type !== "file" || typeof b.mimeType !== "string") return false;
+  const docMimeTypes = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ];
+  if (docMimeTypes.includes(b.mimeType)) return true;
+  const meta = b.metadata as Record<string, unknown> | undefined;
+  const filename = String(meta?.filename || meta?.name || "");
+  return /\.(pdf|docx?|doc)$/i.test(filename);
 }
 
 interface ChatMessageProps {

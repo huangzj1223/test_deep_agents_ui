@@ -53,6 +53,7 @@
     "tailwind-merge": "^2.6",
     "use-stick-to-bottom": "^1.1.1",
     "uuid": "^9.0.1",
+    "xlsx": "^0.18.5",
     "yarn": "^1.22.22"
   },
   "_buildHash": "NC81OmFIVnBZMlhwdTRUbGphRG1zWjg2ZEZoQlN3PT06ODAxYmUxNDM=",
